@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>두더지 게임 — 열받을 땐 부수세요</title>
+    <!-- 스타일은 style.css 로 분리 -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ===== 상단: 제목 + 점수판 ===== -->
+    <header class="top">
+      <div class="title-row">
+        <h1>열받을 땐,<br /><span>두더지 부수세요</span></h1>
+        <button id="soundBtn" class="sound-btn" type="button" aria-pressed="true" aria-label="소리 켜짐, 눌러서 끄기">🔊</button>
+      </div>
+
+      <div class="hud" role="status" aria-label="게임 현황">
+        <div class="hud-item">
+          <span class="hud-label">점수</span>
+          <strong id="score">0</strong>
+        </div>
+        <div class="hud-item combo">
+          <span class="hud-label">콤보</span>
+          <strong id="combo">×0</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">남은 시간</span>
+          <strong id="time">30</strong>
+        </div>
+      </div>
+
+      <!-- 남은 시간 게이지 -->
+      <div class="timebar" aria-hidden="true"><div id="timeFill"></div></div>
+    </header>
+
+    <!-- ===== 본문: 게임판 ===== -->
+    <main>
+      <section id="board" class="board" aria-label="두더지 게임판">
+        <!-- 구멍 9개는 JS(game.js)가 만들어 넣는다 -->
+        <div id="holes" class="holes"></div>
+
+        <!-- 망치: 마우스/손가락을 따라다니며 클릭할 때 휘둘러진다 -->
+        <div id="hammer" class="hammer" aria-hidden="true">
+          <svg viewBox="0 0 100 100" focusable="false">
+            <rect x="44" y="38" width="13" height="56" rx="6" fill="#b07a45" />
+            <rect x="44" y="38" width="5" height="56" rx="2.5" fill="#c98f57" />
+            <rect x="8" y="6" width="84" height="38" rx="14" fill="#e63946" />
+            <rect x="8" y="6" width="84" height="14" rx="7" fill="#ff6b7a" />
+            <rect x="40" y="6" width="20" height="38" fill="#c1273a" />
+          </svg>
+        </div>
+
+        <!-- 시작 / 종료 화면 -->
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <p id="overlayEmoji" class="overlay-emoji" aria-hidden="true">🔨</p>
+            <h2 id="overlayTitle">30초 동안<br />최대한 부수세요</h2>
+            <p id="overlayText" class="overlay-text">
+              회의, 야근, 잔소리… 올라오는 족족 망치로 쾅!<br />
+              황금 두더지는 <strong>30점</strong>, 연속으로 맞히면 콤보 보너스.
+            </p>
+            <p id="overlayResult" class="overlay-result" hidden></p>
+            <button id="startBtn" class="start-btn" type="button">게임 시작</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== 하단: 안내 ===== -->
+    <footer class="foot">
+      <p>두더지를 눌러 부수세요 · 키보드 <kbd>1</kbd>–<kbd>9</kbd> 로도 가능</p>
+      <p id="bestLine" class="best" hidden></p>
+    </footer>
+
+    <!-- 게임 로직은 script.js 로 분리, type="module" + 최신 문법(let/const, 화살표 함수) -->
+    <script type="module" src="script.js"></script>
+  </body>
+</html>

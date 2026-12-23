@@ -1,0 +1,422 @@
+/* ============================================================
+   두더지 게임 스타일
+   - 색상은 CSS 변수로 모아두고, 다크모드에서 배경만 바꾼다
+   - 게임판(잔디/흙)은 낮 장면 그대로 유지한다
+   ============================================================ */
+
+:root {
+  --bg: #fdf3e3;
+  --ink: #3b2a1a;
+  --ink-soft: #8a715a;
+  --card: #ffffff;
+  --accent: #e63946;
+  --accent-dark: #c1273a;
+  --gold: #ffb703;
+  --grass: #93dc55;
+  --grass-dark: #66ba3d;
+  --dirt: #8a5a33;
+  --dirt-dark: #6e4525;
+  --hole: #3d2716;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1712;
+    --ink: #f5e9da;
+    --ink-soft: #b8a48e;
+    --card: #2c231b;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0 auto;
+  max-width: 560px;
+  padding: 18px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button { font: inherit; cursor: pointer; min-height: 2.25rem; }
+
+/* ---------- 상단 제목 ---------- */
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 900;
+}
+h1 span { color: var(--accent); }
+
+.sound-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* ---------- 점수판(HUD) ---------- */
+.hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.hud-item {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 10px 6px 8px;
+  text-align: center;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.hud-label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+.hud-item strong { font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.hud-item.combo strong { color: var(--accent); }
+.hud-item.combo.hot strong { animation: combo-pop 0.25s ease; }
+@keyframes combo-pop { 50% { transform: scale(1.35); } }
+.hud-item strong { display: inline-block; }
+
+/* 남은 시간 게이지 */
+.timebar {
+  height: 10px;
+  margin-top: 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+#timeFill {
+  height: 100%;
+  width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--grass-dark), var(--grass));
+  transition: width 0.1s linear;
+}
+#timeFill.low { background: linear-gradient(90deg, var(--accent-dark), var(--accent)); }
+
+/* ---------- 게임판 ---------- */
+.board {
+  position: relative;
+  margin-top: 16px;
+  padding: clamp(14px, 4vw, 26px);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, #9be15d 0%, transparent 60%),
+    linear-gradient(180deg, var(--grass) 0%, var(--grass-dark) 100%);
+  box-shadow: inset 0 -14px 0 rgba(0, 0, 0, 0.14), 0 10px 24px rgba(59, 42, 26, 0.22);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+@media (pointer: fine) {
+  .board.playing { cursor: none; }
+}
+.board.shake { animation: board-shake 0.18s ease; }
+@keyframes board-shake {
+  25% { transform: translate(2px, 1px); }
+  75% { transform: translate(-2px, -1px); }
+}
+
+.holes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(8px, 3vw, 20px);
+}
+
+/* 구멍 하나: 두더지가 솟는 무대 + 앞쪽 흙더미 */
+.hole {
+  position: relative;
+  aspect-ratio: 1 / 0.92;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  border-radius: 50% 50% 46% 46% / 34% 34% 40% 40%;
+}
+.hole::before { /* 구멍 속 어둠 */
+  content: "";
+  position: absolute;
+  left: 6%; right: 6%; bottom: 4%;
+  height: 42%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #5a3d22 0%, var(--hole) 70%);
+}
+.hole::after { /* 앞쪽 흙더미 */
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -6%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 0%, #a06a3b 0%, var(--dirt) 55%, var(--dirt-dark) 100%);
+  z-index: 3;
+  pointer-events: none;
+}
+.hole:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.hole:disabled { opacity: 1; cursor: default; }
+
+/* ---------- 두더지 (CSS로 그림) ---------- */
+.mole {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 72%;
+  aspect-ratio: 0.86;
+  transform: translate(-50%, 115%);
+  transition: transform 0.16s ease-out;
+  z-index: 2;
+  pointer-events: none;
+}
+.hole.up .mole { transform: translate(-50%, 0); }
+.hole.hit .mole {
+  transform: translate(-50%, 26%) scale(1.18, 0.62);
+  transition: transform 0.09s ease-in;
+}
+
+.mole .body {
+  position: absolute;
+  inset: 0;
+  border-radius: 48% 48% 44% 44% / 56% 56% 38% 38%;
+  background: radial-gradient(ellipse at 50% 22%, #a9744f 0%, #8a5a33 62%, #74481f 100%);
+}
+.mole.golden .body {
+  background: radial-gradient(ellipse at 50% 22%, #ffe08a 0%, var(--gold) 60%, #e08e00 100%);
+}
+.mole .belly {
+  position: absolute;
+  left: 22%; right: 22%; bottom: 4%;
+  height: 44%;
+  border-radius: 50%;
+  background: #f2d7b6;
+}
+.mole.golden .belly { background: #fff3cf; }
+
+/* 귀 */
+.mole .ear {
+  position: absolute;
+  top: 4%;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #8a5a33;
+}
+.mole.golden .ear { background: var(--gold); }
+.mole .ear.left { left: 2%; }
+.mole .ear.right { right: 2%; }
+.mole .ear::after {
+  content: "";
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  background: #f4a9b8;
+}
+
+/* 눈: 평소 동그랗게, 맞으면 X */
+.mole .eye {
+  position: absolute;
+  top: 30%;
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2b1a0e;
+}
+.mole .eye.left { left: 27%; }
+.mole .eye.right { right: 27%; }
+.hole.hit .mole .eye { background: transparent; }
+.hole.hit .mole .eye::before,
+.hole.hit .mole .eye::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 130%; height: 22%;
+  border-radius: 99px;
+  background: #2b1a0e;
+}
+.hole.hit .mole .eye::before { transform: translate(-50%, -50%) rotate(45deg); }
+.hole.hit .mole .eye::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* 코 + 앞니 */
+.mole .nose {
+  position: absolute;
+  left: 50%; top: 40%;
+  width: 26%;
+  aspect-ratio: 1.5;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #f28ba8;
+}
+.mole .teeth {
+  position: absolute;
+  left: 50%; top: 52%;
+  width: 22%;
+  height: 13%;
+  transform: translateX(-50%);
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #fff 0 47%, #d8c9b8 47% 53%, #fff 53% 100%);
+}
+
+/* 스트레스 이름표 (회의/야근/잔소리…) */
+.mole .tag {
+  position: absolute;
+  left: 50%;
+  bottom: 15%;
+  transform: translateX(-50%) rotate(-3deg);
+  max-width: 104%;
+  padding: 2px 7px;
+  letter-spacing: -0.03em;
+  border-radius: 99px;
+  background: #fff;
+  color: #3b2a1a;
+  font-size: clamp(0.6rem, 3vw, 0.88rem);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.mole.golden .tag { background: var(--accent); color: #fff; }
+
+/* 맞았을 때 별 파티클 + 점수 팝업 */
+.burst {
+  position: absolute;
+  left: 50%; top: 26%;
+  z-index: 5;
+  pointer-events: none;
+  font-size: clamp(1rem, 5vw, 1.5rem);
+  animation: burst-fly 0.55s ease-out forwards;
+}
+@keyframes burst-fly {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); opacity: 0; }
+}
+.score-pop {
+  position: absolute;
+  left: 50%; top: 8%;
+  z-index: 6;
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-size: clamp(1.1rem, 5.5vw, 1.6rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  animation: score-rise 0.7s ease-out forwards;
+}
+.score-pop.golden { color: var(--gold); }
+@keyframes score-rise {
+  from { transform: translate(-50%, 8px) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: translate(-50%, -34px) scale(1.1); opacity: 0; }
+}
+
+/* ---------- 망치 ---------- */
+.hammer {
+  position: absolute;
+  left: 0; top: 0;
+  width: clamp(64px, 18vw, 96px);
+  aspect-ratio: 1;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 88%;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.3));
+}
+.hammer.show { opacity: 1; }
+.hammer svg { width: 100%; height: 100%; display: block; }
+.hammer.swing { animation: hammer-swing 0.18s ease-in-out; }
+@keyframes hammer-swing {
+  0% { transform: translate(var(--hx,0), var(--hy,0)) rotate(28deg); }
+  45% { transform: translate(var(--hx,0), var(--hy,0)) rotate(-38deg); }
+  100% { transform: translate(var(--hx,0), var(--hy,0)) rotate(28deg); }
+}
+
+/* ---------- 시작/종료 오버레이 ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(43, 26, 14, 0.45);
+  backdrop-filter: blur(2px);
+}
+.overlay[hidden] { display: none; }
+
+.overlay-card {
+  width: min(100%, 380px);
+  padding: 26px 22px 22px;
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+.overlay-emoji { margin: 0; font-size: 2.6rem; line-height: 1; }
+.overlay-card h2 { margin: 10px 0 8px; font-size: 1.65rem; line-height: 1.25; letter-spacing: -0.02em; }
+.overlay-text { margin: 0; color: var(--ink-soft); line-height: 1.55; font-size: 0.98rem; }
+.overlay-result {
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.start-btn {
+  margin-top: 18px;
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  box-shadow: 0 5px 0 var(--accent-dark);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.start-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-dark); }
+
+/* ---------- 하단 안내 ---------- */
+.foot { margin-top: 14px; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
+.foot p { margin: 4px 0; }
+.foot kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-bottom-width: 2px;
+  background: var(--card);
+  font-family: inherit;
+  font-size: 0.82em;
+}
+.foot .best { font-weight: 800; color: var(--ink); }
+
+/* 좁은 화면: 시작 카드가 게임판 안에 다 들어가게 줄인다 */
+@media (max-width: 480px) {
+  .overlay { padding: 12px; }
+  .overlay-card { padding: 16px 18px 14px; max-height: 100%; overflow-y: auto; }
+  .overlay-emoji { font-size: 1.7rem; }
+  .overlay-card h2 { margin: 6px 0 6px; font-size: 1.35rem; }
+  .overlay-text { font-size: 0.9rem; line-height: 1.45; }
+  .overlay-result { margin-top: 10px; padding: 9px; font-size: 0.92rem; }
+  .start-btn { margin-top: 12px; padding: 12px; font-size: 1.08rem; }
+}
+
+/* 움직임 줄이기 설정 존중 */
+@media (prefers-reduced-motion: reduce) {
+  .board.shake, .hud-item.combo.hot strong { animation: none; }
+  .mole { transition-duration: 0.01s; }
+}
